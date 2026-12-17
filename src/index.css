@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --color-bg: #e9eff7;
+  --color-ink: #10233f;
+  --color-mut: #5a6a82;
+  --color-line: #cfd9e8;
+  --color-teal: #0e7c86;
+  --color-teal2: #0a5f67;
+  --color-amb: #ffb703;
+  --color-amb2: #f59e0b;
+  --color-bad: #b42318;
+  --color-ok: #0a7a3d;
+}
+
+@layer base {
+  body {
+    @apply m-0 bg-bg font-sans text-base leading-normal text-ink;
+  }
+}
+
+.card {
+  @apply mb-4 rounded-[18px] border border-line bg-white p-[22px] shadow-[0_8px_24px_-16px_rgba(16,35,63,0.35)];
+}
+.field {
+  @apply w-full rounded-[10px] border-[1.5px] border-line bg-[#fbfcfe] px-3 py-[11px] font-sans text-ink focus:outline-3 focus:outline-[#7cc4cb] focus:outline-offset-2;
+}
+.lbl {
+  @apply mt-3 mb-1 block text-[14.5px] font-semibold;
+}
+.btn {
+  @apply inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-0 px-5 py-3 font-sans text-base font-semibold no-underline transition active:translate-y-px focus-visible:outline-3 focus-visible:outline-[#7cc4cb] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-[#e3e8f0] disabled:text-[#8b98ad] disabled:shadow-none;
+}
+.btn-go {
+  @apply bg-amb text-ink shadow-[0_4px_0_var(--color-amb2)] hover:bg-[#ffc22e];
+}
+.btn-dark {
+  @apply bg-teal text-white shadow-[0_4px_0_var(--color-teal2)] hover:bg-[#10909b];
+}
+.btn-pick {
+  @apply border-2 border-dashed border-teal bg-[#e3f1f2] text-teal2 hover:bg-[#d3eaec];
+}
+.btn-sm {
+  @apply min-h-[34px] rounded-lg px-3 py-1.5 text-sm shadow-none;
+}

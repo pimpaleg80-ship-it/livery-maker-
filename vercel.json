@@ -1,1 +1,15 @@
-{"outputDirectory":"public","rewrites":[{"source":"/tool","destination":"/api/tool"}],"functions":{"api/tool.js":{"includeFiles":"private/**"}}}
+{
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/tool", "destination": "/api/tool" },
+    { "source": "/buy", "destination": "/index.html" },
+    { "source": "/buy.html", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin.html", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/tool.js": {
+      "includeFiles": "private/**"
+    }
+  }
+}

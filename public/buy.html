@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/s.css"><title>Buy a key - KBSI</title></head><body>
+<div class="top"><div class="wrap"><span class="tag">KBSI</span><h1>Buy an access key</h1><p>Pay by UPI, send the details, and get your key after the payment is checked.</p></div></div>
+<main><div class="card"><h2>1. Pick a plan</h2>
+<div class="plans" id="plans">
+<label class="plan"><input type="radio" name="p" value="1">1 day<b>₹29</b></label>
+<label class="plan"><input type="radio" name="p" value="3">3 days<b>₹59</b></label>
+<label class="plan"><input type="radio" name="p" value="7">7 days<b>₹99</b></label>
+<label class="plan"><input type="radio" name="p" value="30" checked>30 days<b>₹299</b></label>
+<label class="plan"><input type="radio" name="p" value="0">Lifetime<b>₹799</b></label></div></div>
+<div class="card"><h2>2. Pay by UPI</h2><p>Send the amount to <b id="upi">yourname@upi</b> and keep the transaction ID.</p></div>
+<div class="card"><h2>3. Send your details</h2>
+<label for="n">Your name</label><input id="n" maxlength="60">
+<label for="c">WhatsApp or Instagram (where to send the key)</label><input id="c" maxlength="80">
+<label for="r">UPI transaction ID</label><input id="r" maxlength="80">
+<p class="msg" id="m"></p><button class="btn go" style="width:100%" id="b">Send request</button>
+<p style="text-align:center;margin:16px 0 0">Already have a key? <a href="/">Open the tool</a></p></div></main>
+<script>
+const m=document.getElementById('m'),v=i=>document.getElementById(i).value;
+document.getElementById('b').onclick=async()=>{m.textContent='Sending…';m.className='msg';
+const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:v('n'),contact:v('c'),ref:v('r'),plan:document.querySelector('input[name=p]:checked').value})});
+const j=await r.json();if(j.ok){m.textContent='Request sent. Your key will be sent to your contact after the payment is checked.';m.className='msg ok'}else{m.textContent=j.error;m.className='msg bad'}};
+</script></body></html>

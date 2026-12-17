@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KBSI ETS2 Livery Maker</title>
+<meta name="description" content="Convert PNG skins to DDS and repack ETS2 bus .scs mods in your browser.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<style>
+:root{--bg:#e9eff7;--ink:#10233f;--mut:#5a6a82;--card:#fff;--line:#cfd9e8;--teal:#0e7c86;--teal2:#0a5f67;--amb:#ffb703;--amb2:#f59e0b;--bad:#b42318;--ok:#0a7a3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:40px 20px 44px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font:800 clamp(30px,6vw,46px)/1.05 "Bricolage Grotesque",sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+header p{margin:0;color:#b9c6da;max-width:52ch}
+.tag{display:inline-block;background:var(--amb);color:var(--ink);font-weight:600;padding:3px 12px;border-radius:99px;font-size:14px;margin-bottom:14px}
+main{max-width:760px;margin:-22px auto 40px;padding:0 16px;position:relative}
+.road{position:absolute;left:35px;top:30px;bottom:30px;border-left:3px dashed #9db0cb;z-index:0}
+section{position:relative;z-index:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 22px 22px 70px;margin-bottom:18px;box-shadow:0 8px 24px -16px rgba(16,35,63,.35)}
+.stop{position:absolute;left:14px;top:20px;width:42px;height:42px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font:800 19px "Bricolage Grotesque",sans-serif;border:4px solid var(--bg)}
+h2{font:700 22px/1.2 "Bricolage Grotesque",sans-serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 22px;font:600 16px "Hanken Grotesk",sans-serif;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;min-height:48px}
+.btn:active{transform:translateY(1px)}
+.pick{background:#e3f1f2;color:var(--teal2);border:2px dashed var(--teal)}
+.pick:hover{background:#d3eaec}
+.go{background:var(--amb);color:var(--ink);box-shadow:0 4px 0 var(--amb2)}
+.go:hover{background:#ffc22e}
+.go:disabled{background:#e3e8f0;color:#8b98ad;box-shadow:none;cursor:not-allowed}
+.dark{background:var(--teal);color:#fff;box-shadow:0 4px 0 var(--teal2)}
+.dark:hover{background:#10909b}
+.big{width:100%;font-size:18px;padding:16px}
+input[type=file]{display:none}
+.fn{color:var(--mut);font-size:14px;word-break:break-all}
+.msg{font-size:14.5px;min-height:20px;margin:6px 0 0;color:var(--mut)}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+label.f{display:block;font-weight:600;font-size:14.5px;margin:12px 0 4px}
+input[type=text],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink);background:#fbfcfe}
+textarea{min-height:130px;resize:vertical}
+:is(input,textarea,select):focus,.btn:focus-visible{outline:3px solid #7cc4cb;outline-offset:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.cols{grid-template-columns:1fr}section{padding:20px 16px 20px 62px}.road{left:31px}.stop{left:10px}}
+progress{width:100%;height:10px;accent-color:var(--teal);margin-top:8px}
+progress[hidden]{display:none}
+.prev{max-width:150px;border-radius:8px;border:1px solid var(--line);display:block;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#eef3fa;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13.5px}
+footer{text-align:center;color:var(--mut);font-size:13.5px;padding:0 16px 40px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="tag">KBSI</span>
+<h1>ETS2 Livery Maker</h1>
+<p>Turn a PNG into a game-ready DDS, drop it into a raw .scs bus mod, edit the name and credits, and download the repacked file.</p>
+</div></header>
+
+<main>
+<div class="road"></div>
+
+<section>
+<div class="stop">1</div>
+<h2>Convert PNG to DDS</h2>
+<p class="sub">High quality DXT5 with a full mipmap chain, the format the game expects. Skip this step if you already have a DDS.</p>
+<div class="row">
+<label class="btn pick">Choose PNG skin<input id="fPng" type="file" accept="image/*"></label>
+<span class="fn" id="nPng">No file chosen</span>
+</div>
+<img id="prev" class="prev" alt="" hidden>
+<label class="f" for="size">Texture size</label>
+<select id="size"><option value="4096" selected>4096 × 4096 (best quality, 22 MB)</option><option value="2048">2048 × 2048 (smaller, 5.6 MB)</option></select>
+<div class="row">
+<button class="btn go" id="bConv" disabled>Convert to DDS</button>
+<button class="btn dark" id="bDl" hidden>Download DDS</button>
+</div>
+<progress id="pConv" value="0" max="1" hidden></progress>
+<p class="msg" id="mConv"></p>
+</section>
+
+<section>
+<div class="stop">2</div>
+<h2>Load your raw .scs</h2>
+<p class="sub">The original skin mod. The site finds the skin texture, icon, manifest and description inside it.</p>
+<div class="row">
+<label class="btn pick">Choose .scs file<input id="fScs" type="file" accept=".scs"></label>
+<span class="fn" id="nScs">No file chosen</span>
+</div>
+<div class="chips" id="chips"></div>
+<label class="f" for="selSkin" id="lSkin" hidden>Skin texture to replace (skin_30)</label>
+<select id="selSkin" hidden></select>
+<p class="msg" id="mScs"></p>
+</section>
+
+<section>
+<div class="stop">3</div>
+<h2>Change skin, icon and credits</h2>
+<p class="sub">Leave anything empty to keep it as it is.</p>
+<p class="msg" id="mSkin">Skin: waiting for a converted or uploaded DDS.</p>
+<div class="row">
+<label class="btn pick">Upload your own DDS<input id="fDds" type="file" accept=".dds"></label>
+<label class="btn pick">New icon<input id="fIcon" type="file" accept="image/*"></label>
+<span class="fn" id="nIcon"></span>
+</div>
+<div class="cols">
+<div><label class="f" for="name">Mod name</label><input id="name" type="text" placeholder="Veera V8 SAI ORANGE By SG"></div>
+<div><label class="f" for="author">Author</label><input id="author" type="text" placeholder="SG"></div>
+</div>
+<label class="f" for="ver">Version</label><input id="ver" type="text" placeholder="1.0">
+<label class="f" for="cred">Description and credits</label>
+<textarea id="cred" placeholder="Skin design: SG&#10;Converted by: explore_nh66_buses (KBSI)"></textarea>
+</section>
+
+<section>
+<div class="stop">4</div>
+<h2>Build and download</h2>
+<p class="sub">Repacks the archive in the same format as the original.</p>
+<label class="f" for="out">File name</label>
+<input id="out" type="text" value="Veera_V8_SAI_by_SG.scs">
+<div class="row"><button class="btn go big" id="bBuild" disabled>Build .scs</button></div>
+<progress id="pBuild" value="0" max="1" hidden></progress>
+<p class="msg" id="mBuild"></p>
+</section>
+</main>
+<footer>Everything runs in your browser. Your files are never uploaded.</footer>
+
+<script>
+const $=i=>document.getElementById(i),T=new TextDecoder,E=new TextEncoder;
+const S={conv:null,up:null,scs:null,icon:null,skin:-1};
+const say=(id,m,c)=>{const e=$(id);e.textContent=m;e.className='msg '+(c||'')};
+const tick=()=>new Promise(r=>setTimeout(r));
+const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0};
+const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+const loadImg=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no('Could not read that image.');i.src=URL.createObjectURL(f)});
+const mb=n=>(n/1048576).toFixed(1)+' MB';
+
+/* ---------- DXT5 encoder ---------- */
+function encLevel(d,w,h,out){
+  const bw=Math.max(1,w>>2),bh=Math.max(1,h>>2);
+  const R=new Int32Array(16),G=new Int32Array(16),B=new Int32Array(16),A=new Int32Array(16);
+  const pr=[0,0,0,0],pg=[0,0,0,0],pb=[0,0,0,0];
+  const q=(r,g,b)=>(Math.round(r*31/255)<<11)|(Math.round(g*63/255)<<5)|Math.round(b*31/255);
+  let o=0;
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+    let rn=255,gn=255,bn=255,an=255,rx=0,gx=0,bx2=0,ax=0;
+    for(let k=0;k<16;k++){
+      const x=Math.min(bx*4+(k&3),w-1),y=Math.min(by*4+(k>>2),h-1),p=(y*w+x)*4;
+      const r=d[p],g=d[p+1],b=d[p+2],a=d[p+3];R[k]=r;G[k]=g;B[k]=b;A[k]=a;
+      if(r<rn)rn=r;if(r>rx)rx=r;if(g<gn)gn=g;if(g>gx)gx=g;if(b<bn)bn=b;if(b>bx2)bx2=b;if(a<an)an=a;if(a>ax)ax=a;
+    }
+    out[o]=ax;out[o+1]=an;
+    let lo=0,hi=0;
+    if(ax>an){const s=7/(ax-an);for(let k=0;k<16;k++){const t=Math.round((ax-A[k])*s),c=t===0?0:t===7?1:t+1;if(k<8)lo|=c<<(3*k);else hi|=c<<(3*(k-8))}}
+    out[o+2]=lo&255;out[o+3]=(lo>>8)&255;out[o+4]=(lo>>16)&255;out[o+5]=hi&255;out[o+6]=(hi>>8)&255;out[o+7]=(hi>>16)&255;
+    let ir=(rx-rn)>>4,ig=(gx-gn)>>4,ib=(bx2-bn)>>4;
+    let c0=q(rx-ir,gx-ig,bx2-ib),c1=q(rn+ir,gn+ig,bn+ib);
+    if(c0<c1){const t=c0;c0=c1;c1=t}
+    let bits=0;
+    if(c0!==c1){
+      const e5=v=>(v<<3)|(v>>2),e6=v=>(v<<2)|(v>>4);
+      pr[0]=e5(c0>>11);pg[0]=e6((c0>>5)&63);pb[0]=e5(c0&31);
+      pr[1]=e5(c1>>11);pg[1]=e6((c1>>5)&63);pb[1]=e5(c1&31);
+      for(let j=0;j<3;j++){}
+      pr[2]=(2*pr[0]+pr[1])/3;pg[2]=(2*pg[0]+pg[1])/3;pb[2]=(2*pb[0]+pb[1])/3;
+      pr[3]=(pr[0]+2*pr[1])/3;pg[3]=(pg[0]+2*pg[1])/3;pb[3]=(pb[0]+2*pb[1])/3;
+      for(let k=0;k<16;k++){
+        let best=0,bd=1e9;
+        for(let j=0;j<4;j++){const dr=R[k]-pr[j],dg=G[k]-pg[j],db=B[k]-pb[j],dd=dr*dr+dg*dg+db*db;if(dd<bd){bd=dd;best=j}}
+        bits|=best<<(2*k);
+      }
+    }
+    out[o+8]=c0&255;out[o+9]=c0>>8;out[o+10]=c1&255;out[o+11]=c1>>8;
+    out[o+12]=bits&255;out[o+13]=(bits>>8)&255;out[o+14]=(bits>>16)&255;out[o+15]=(bits>>>24)&255;
+    o+=16;
+  }
+}
+async function toDds(img,size,prog){
+  const L=Math.log2(size)+1;
+  const mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';return[c,x]};
+  let[cv,cx]=mk(size);cx.drawImage(img,0,0,size,size);
+  const parts=[];let w=size,total=128;
+  for(let l=0;l<L;l++){
+    const d=cx.getImageData(0,0,w,w).data,bw=Math.max(1,w>>2),out=new Uint8Array(bw*bw*16);
+    encLevel(d,w,w,out);parts.push(out);total+=out.length;
+    prog((l+1)/L);await tick();
+    if(w>1){const nw=w>>1,[nc,nx]=mk(nw);nx.drawImage(cv,0,0,nw,nw);cv=nc;cx=nx;w=nw}
+  }
+  const res=new Uint8Array(total),h=new DataView(res.buffer);
+  h.setUint32(0,0x20534444,true);h.setUint32(4,124,true);h.setUint32(8,0xA1007,true);
+  h.setUint32(12,size,true);h.setUint32(16,size,true);h.setUint32(20,size*size,true);h.setUint32(28,L,true);
+  h.setUint32(76,32,true);h.setUint32(80,4,true);h.setUint32(84,0x35545844,true);h.setUint32(108,0x401008,true);
+  let p=128;for(const x of parts){res.set(x,p);p+=x.length}
+  return res;
+}
+const ddsInfo=d=>{if(d.length<128||d[0]!==68||d[1]!==68||d[2]!==83)return null;const v=new DataView(d.buffer,d.byteOffset);return{w:v.getUint32(16,true),h:v.getUint32(12,true),m:v.getUint32(28,true),f:T.decode(d.subarray(84,88))}};
+
+/* ---------- step 1 ---------- */
+let pngFile=null;
+$('fPng').onchange=e=>{
+  pngFile=e.target.files[0];if(!pngFile)return;
+  $('nPng').textContent=pngFile.name;$('bConv').disabled=false;
+  const p=$('prev');p.src=URL.createObjectURL(pngFile);p.hidden=false;say('mConv','');
+};
+$('bConv').onclick=async()=>{
+  const b=$('bConv');b.disabled=true;$('bDl').hidden=true;$('pConv').hidden=false;$('pConv').value=0;
+  say('mConv','Converting. This takes a few seconds at 4096.');
+  try{
+    const img=await loadImg(pngFile),size=+$('size').value;
+    const dds=await toDds(img,size,v=>$('pConv').value=v);
+    S.conv=dds;const i=ddsInfo(dds);
+    say('mConv',`Done: ${i.w}×${i.h} ${i.f}, ${i.m} mipmaps, ${mb(dds.length)}. It will be used in step 3.`,'ok');
+    $('bDl').hidden=false;refresh();
+  }catch(err){say('mConv',String(err.message||err)+' Try the 2048 size if your device ran out of memory.','bad')}
+  $('pConv').hidden=true;b.disabled=false;
+};
+$('bDl').onclick=()=>save(new Blob([S.conv]),(pngFile.name.replace(/\.[^.]+$/,'')||'skin')+'.dds');
+
+/* ---------- step 2: HashFS v1 ---------- */
+function kind(d){
+  if(d[0]===0x44&&d[1]===0x44&&d[2]===0x53&&d[3]===0x20)return'dds';
+  if(d[0]===0x89&&d[1]===0x50)return'png';
+  if(d[0]===0xFF&&d[1]===0xD8)return'jpg';
+  if(d[0]===1&&d[1]===10&&d[2]===0xB1&&d[3]===0x70)return'tobj';
+  const s=T.decode(d.subarray(0,Math.min(d.length,4000)));
+  if(s.startsWith('SiiN'))return/mod_package/.test(s)?'manifest':'sii';
+  return/[\x00-\x08]/.test(s)?'bin':'txt';
+}
+function parseScs(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf);
+  if(T.decode(u.subarray(0,4))!=='SCS#')throw new Error('This is not a raw SCS# archive. Zip-style .scs files are not supported.');
+  if(dv.getUint16(4,true)!==1)throw new Error('Only HashFS version 1 archives are supported.');
+  const n=dv.getUint32(12,true),st=dv.getUint32(16,true),ents=[];
+  for(let i=0;i<n;i++){const p=st+i*32;ents.push({i,off:dv.getUint32(p+8,true),fl:dv.getUint32(p+16,true),crc:dv.getUint32(p+20,true),sz:dv.getUint32(p+24,true),zs:dv.getUint32(p+28,true)})}
+  for(const e of ents){
+    if(e.fl&1){e.kind='dir';continue}
+    if(e.fl&8)throw new Error('Encrypted entries are not supported.');
+    const raw=u.subarray(e.off,e.off+e.zs);
+    e.data=(e.fl&2)?pako.inflate(raw):raw.slice();e.kind=kind(e.data);
+  }
+  return{u,st,ents};
+}
+$('fScs').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;$('nScs').textContent=f.name;S.scs=null;
+  try{
+    const s=parseScs(await f.arrayBuffer());S.scs=s;
+    const dd=s.ents.filter(x=>x.kind==='dds').sort((a,b)=>b.sz-a.sz);
+    if(!dd.length)throw new Error('No DDS skin texture found in this file.');
+    const sel=$('selSkin');sel.innerHTML='';
+    dd.forEach(x=>{const i=ddsInfo(x.data),o=document.createElement('option');o.value=x.i;o.textContent=`DDS ${i.w}×${i.h} ${i.f} (${mb(x.sz)})`;sel.add(o)});
+    S.skin=+sel.value;sel.onchange=()=>S.skin=+sel.value;
+    const show=dd.length>1;$('lSkin').hidden=!show;sel.hidden=!show;
+    const has=k=>s.ents.some(x=>x.kind===k);
+    $('chips').innerHTML=[['Skin DDS',true],['Icon',has('png')||has('jpg')],['Manifest',has('manifest')],['Description',has('txt')]]
+      .map(([t,ok])=>`<span class="chip">${ok?'✔':'✖'} ${t}</span>`).join('');
+    const man=s.ents.find(x=>x.kind==='manifest');
+    if(man){const t=T.decode(man.data),g=k=>(t.match(new RegExp(k+'\\s*:\\s*"([^"]*)"'))||[])[1]||'';
+      $('name').value=g('display_name');$('author').value=g('author');$('ver').value=g('package_version')}
+    const d=s.ents.find(x=>x.kind==='txt');$('cred').value=d?T.decode(d.data).replace(/\r\n/g,'\n'):'';
+    $('out').value=f.name.replace(/\.scs$/i,'')+'_edited.scs';
+    say('mScs','Archive loaded.','ok');
+  }catch(err){say('mScs',err.message,'bad');$('chips').innerHTML=''}
+  refresh();
+};
+
+/* ---------- step 3 ---------- */
+$('fDds').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const d=new Uint8Array(await f.arrayBuffer()),i=ddsInfo(d);
+  if(!i){S.up=null;say('mSkin','That is not a valid DDS file.','bad')}else S.up=d;
+  refresh();
+};
+$('fIcon').onchange=e=>{S.icon=e.target.files[0]||null;$('nIcon').textContent=S.icon?S.icon.name:''};
+function refresh(){
+  const d=S.up||S.conv;
+  if(d){const i=ddsInfo(d),warn=(i.f!=='DXT5'||i.w!==i.h||(i.w&(i.w-1)))?' Tip: use a square, power-of-two DXT5 texture.':'';
+    say('mSkin',`Skin: ${S.up?'your uploaded DDS':'converted DDS from step 1'} (${i.w}×${i.h} ${i.f}).${warn}`,warn?'bad':'ok')}
+  $('bBuild').disabled=!(S.scs&&d);
+}
+
+/* ---------- step 4: rebuild ---------- */
+const setKV=(t,k,v)=>t.replace(new RegExp('('+k+'\\s*:\\s*)"[^"]*"'),(m,a)=>a+'"'+v.replace(/"/g,'')+'"');
+async function iconBytes(file,e){
+  const img=await loadImg(file);let W=276,H=162;
+  if(e.kind==='png'){const v=new DataView(e.data.buffer,e.data.byteOffset);W=v.getUint32(16);H=v.getUint32(20)}
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+  const s=Math.max(W/img.width,H/img.height),w=img.width*s,h=img.height*s;x.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+  const b=await new Promise(r=>c.toBlob(r,e.kind==='png'?'image/png':'image/jpeg',.92));
+  return new Uint8Array(await b.arrayBuffer());
+}
+$('bBuild').onclick=async()=>{
+  const b=$('bBuild'),pb=$('pBuild');b.disabled=true;pb.hidden=false;pb.value=0;say('mBuild','Building…');
+  try{
+    const chk=await fetch('/api/log?check=1',{method:'POST'});if(!chk.ok)throw new Error('Your key is suspended or expired. Contact the admin.');
+    const{u,st,ents}=S.scs,rep=new Map(),skin=S.up||S.conv;
+    rep.set(S.skin,skin);
+    if(S.icon){const ie=ents.find(x=>x.kind==='png'||x.kind==='jpg');
+      if(!ie)throw new Error('This archive has no icon file to replace.');rep.set(ie.i,await iconBytes(S.icon,ie))}
+    const man=ents.find(x=>x.kind==='manifest');
+    if(man){let t=T.decode(man.data);
+      if($('name').value.trim())t=setKV(t,'display_name',$('name').value.trim());
+      if($('author').value.trim())t=setKV(t,'author',$('author').value.trim());
+      if($('ver').value.trim())t=setKV(t,'package_version',$('ver').value.trim());
+      rep.set(man.i,E.encode(t))}
+    const de=ents.find(x=>x.kind==='txt');
+    if(de&&$('cred').value.trim())rep.set(de.i,E.encode($('cred').value.replace(/\r?\n/g,'\r\n')));
+    const pay=[];let k=0;
+    for(const e of ents){
+      if(rep.has(e.i)){const d=rep.get(e.i),c=pako.deflate(d,{level:9});e.fl|=2;e.crc=crc(d);e.sz=d.length;e.zs=c.length;pay[e.i]=c;pb.value=++k/rep.size;await tick()}
+      else pay[e.i]=u.subarray(e.off,e.off+e.zs);
+    }
+    const order=[...ents].sort((a,c)=>a.off-c.off),first=order[0].off,end=Math.max(...ents.map(e=>e.off+e.zs));
+    const tail=u.subarray(end),head=u.slice(0,first),hv=new DataView(head.buffer);
+    let pos=first;const chunks=[head];
+    for(const e of order){const p=st+e.i*32;hv.setUint32(p+8,pos,true);hv.setUint32(p+12,0,true);hv.setUint32(p+16,e.fl,true);hv.setUint32(p+20,e.crc,true);hv.setUint32(p+24,e.sz,true);hv.setUint32(p+28,pay[e.i].length,true);chunks.push(pay[e.i]);pos+=pay[e.i].length}
+    chunks.push(tail);
+    let name=$('out').value.trim()||'livery.scs';if(!/\.scs$/i.test(name))name+='.scs';
+    save(new Blob(chunks,{type:'application/octet-stream'}),name);
+    fetch('/api/log',{method:'POST'}).catch(()=>{});
+    say('mBuild',`Done. ${name} is downloading. Put it in Documents/Euro Truck Simulator 2/mod and keep the original bus mod enabled below it.`,'ok');
+  }catch(err){say('mBuild',err.message||String(err),'bad')}
+  pb.hidden=true;b.disabled=false;
+};
+</script>
+</body>
+</html>

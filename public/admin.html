@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/s.css"><title>Admin - KBSI</title><meta name="robots" content="noindex"></head><body>
+<div class="top"><div class="wrap"><span class="tag">Admin</span><h1>KBSI control panel</h1><p>Users, keys and buy requests.</p></div></div>
+<main>
+<div class="card" id="login"><h2>Admin password</h2><input id="pw" type="password" autocomplete="current-password"><p class="msg" id="lm"></p><button class="btn dark" id="lb">Sign in</button></div>
+<div id="app" hidden>
+<div class="stats"><div class="stat"><b id="s1">0</b>Users</div><div class="stat"><b id="s2">0</b>Active</div><div class="stat"><b id="s3">0</b>Skins made</div><div class="stat"><b id="s4">0</b>Pending requests</div></div>
+<div class="card"><h2>Buy requests</h2><div class="tw"><table id="rq"></table></div></div>
+<div class="card"><h2>Users</h2><div class="tw"><table id="us"></table></div><p class="msg" id="um"></p></div>
+<div class="card"><h2>Create a key</h2>
+<label for="cn">Name</label><input id="cn"><label for="cc">Contact</label><input id="cc">
+<label for="cd">Plan</label><select id="cd"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="0">Lifetime</option></select>
+<label for="cu">Custom key (optional, leave empty for random)</label><input id="cu" placeholder="KBSI-AB12-CD34-EF56" maxlength="19" autocomplete="off">
+<p class="msg" id="cm"></p><button class="btn go" id="cb">Create key</button></div>
+</div></main>
+<script>
+let PW=sessionStorage.pw||'';const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin':PW},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+const dt=t=>t?new Date(t).toLocaleDateString():'-';
+const plan=p=>({1:'1 day',3:'3 days',7:'7 days',30:'30 days',0:'Lifetime'}[p]||p);
+async function load(){
+  const d=await api({action:'list'});$('login').hidden=true;$('app').hidden=false;
+  d.users.sort((a,b)=>b.created-a.created);
+  $('s1').textContent=d.users.length;$('s2').textContent=d.users.filter(u=>u.status==='active').length;
+  $('s3').textContent=d.users.reduce((a,u)=>a+(u.skins||0),0);
+  const pend=d.reqs.filter(r=>r.status==='pending');$('s4').textContent=pend.length;
+  $('rq').innerHTML='<tr><th>Name</th><th>Contact</th><th>Plan</th><th>UPI ref</th><th>Date</th><th></th></tr>'+(d.reqs.length?d.reqs.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.contact)+'</td><td>'+plan(r.plan)+'</td><td>'+esc(r.ref)+'</td><td>'+dt(r.time)+'</td><td>'+(r.status==='pending'?'<button class="btn sm dark" data-a="approve" data-i="'+esc(r.id)+'">Approve</button> ':'<span class="b a">Key: '+esc(r.key)+'</span> ')+'<button class="btn sm red" data-a="reqdel" data-i="'+esc(r.id)+'">Remove</button></td></tr>').join(''):'<tr><td colspan="6">No requests yet.</td></tr>');
+  $('us').innerHTML='<tr><th>Name</th><th>Key</th><th>Plan</th><th>Status</th><th>Skins</th><th>Last used</th><th>Expires</th><th></th></tr>'+(d.users.length?d.users.map(u=>'<tr><td>'+esc(u.name)+'<br><small>'+esc(u.contact)+'</small></td><td><code>'+esc(u.key)+'</code></td><td>'+plan(u.plan)+'</td><td><span class="b '+(u.status==='active'?'a':'s')+'">'+esc(u.status)+'</span></td><td>'+(u.skins||0)+'</td><td>'+dt(u.last)+'</td><td>'+(u.expires?dt(u.expires):'Never')+'</td><td>'+(u.status==='active'?'<button class="btn sm grey" data-a="status" data-k="'+esc(u.key)+'" data-s="suspended">Suspend</button> ':'<button class="btn sm dark" data-a="status" data-k="'+esc(u.key)+'" data-s="active">Activate</button> ')+'<button class="btn sm red" data-a="delete" data-k="'+esc(u.key)+'">Delete</button></td></tr>').join(''):'<tr><td colspan="8">No users yet.</td></tr>');
+}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a;if(a==='delete'&&!confirm('Delete this user and key for good?'))return;
+  let cu='';if(a==='approve'){cu=prompt('Custom key for this user (leave empty for a random one):');if(cu===null)return}
+  try{const r=await api({action:a,key:t.dataset.k,status:t.dataset.s,id:t.dataset.i,custom:cu});if(r.key)$('um').textContent='New key: '+r.key;await load()}catch(x){$('um').textContent=x.message}});
+$('lb').onclick=async()=>{PW=$('pw').value;try{await load();sessionStorage.pw=PW}catch(x){$('lm').textContent=x.message;$('lm').className='msg bad'}};
+$('pw').onkeydown=e=>e.key==='Enter'&&$('lb').click();
+$('cb').onclick=async()=>{try{const r=await api({action:'create',name:$('cn').value,contact:$('cc').value,days:$('cd').value,custom:$('cu').value});$('cm').textContent='Key created: '+r.key;$('cm').className='msg ok';await load()}catch(x){$('cm').textContent=x.message;$('cm').className='msg bad'}};
+if(PW)load().catch(()=>{});
+</script></body></html>

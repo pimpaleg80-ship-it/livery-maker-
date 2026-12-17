@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/s.css"><title>KBSI ETS2 Livery Maker</title></head><body>
+<div class="top"><div class="wrap"><span class="tag">KBSI</span><h1>ETS2 Livery Maker</h1><p>Enter your access key to open the tool.</p></div></div>
+<main><div class="card" style="max-width:480px;margin:0 auto 16px"><h2>Access key</h2>
+<label for="k">Your key</label><input id="k" placeholder="KBSI-XXXX-XXXX-XXXX" autocomplete="off">
+<p class="msg" id="m"></p>
+<button class="btn go" style="width:100%" id="b">Open tool</button>
+<p style="text-align:center;margin:16px 0 0">No key yet? <a href="/buy.html">Buy a key</a></p></div></main>
+<script>
+const m=document.getElementById('m');if(location.search.includes('e=1')){m.textContent='Enter a valid, active key to continue.';m.className='msg bad'}
+document.getElementById('b').onclick=async()=>{m.textContent='Checking…';m.className='msg';
+const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:document.getElementById('k').value})});
+const j=await r.json();if(j.ok)location='/tool';else{m.textContent=j.error;m.className='msg bad'}};
+document.getElementById('k').onkeydown=e=>e.key==='Enter'&&document.getElementById('b').click();
+</script></body></html>

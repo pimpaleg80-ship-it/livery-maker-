@@ -114,7 +114,7 @@ export function AdminPage() {
   return (
     <>
       <PageHeader tag="Admin" title="KBSI control panel" subtitle="Users, keys and buy requests." />
-      <main className="mx-auto -mt-4 mb-10 max-w-[900px] px-4">
+      <main className="relative z-10 mx-auto -mt-4 mb-10 max-w-[900px] px-4">
         {!authed ? (
           <div className="card" id="login">
             <h2 className="m-0 mb-2.5 font-display text-[21px] font-bold">Admin password</h2>

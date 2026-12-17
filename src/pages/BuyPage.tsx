@@ -35,7 +35,7 @@ export function BuyPage() {
         title="Buy an access key"
         subtitle="Pay by UPI, send the details, and get your key after the payment is checked."
       />
-      <main className="mx-auto -mt-4 mb-10 max-w-[900px] px-4">
+      <main className="relative z-10 mx-auto -mt-4 mb-10 max-w-[900px] px-4">
         <div className="card">
           <h2 className="m-0 mb-2.5 font-display text-[21px] font-bold">1. Pick a plan</h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2.5">

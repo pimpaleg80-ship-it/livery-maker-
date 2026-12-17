@@ -26,7 +26,7 @@ export function AccessPage() {
   return (
     <>
       <PageHeader tag="KBSI" title="ETS2 Livery Maker" subtitle="Enter your access key to open the tool." />
-      <main className="mx-auto -mt-4 mb-10 max-w-[900px] px-4">
+      <main className="relative z-10 mx-auto -mt-4 mb-10 max-w-[900px] px-4">
         <div className="card mx-auto max-w-[480px]">
           <h2 className="m-0 mb-2.5 font-display text-[21px] font-bold">Access key</h2>
           <label className="lbl" htmlFor="k">Your key</label>
@@ -35,6 +35,7 @@ export function AccessPage() {
             className="field"
             placeholder="KBSI-XXXX-XXXX-XXXX"
             autoComplete="off"
+            autoFocus
             value={key}
             onChange={e => setKey(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && submit()}
@@ -46,7 +47,7 @@ export function AccessPage() {
             Open tool
           </button>
           <p className="mt-4 mb-0 text-center">
-            No key yet? <a className="text-teal2 underline" href="/buy.html">Buy a key</a>
+            No key yet? <a className="text-teal2 underline" href="/buy">Buy a key</a>
           </p>
         </div>
       </main>

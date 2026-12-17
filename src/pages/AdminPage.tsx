@@ -27,6 +27,14 @@ interface ReqRow {
 
 const fmtDate = (t: number) => (t ? new Date(t).toLocaleDateString() : '-');
 
+const randomKey = () => {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let s = '';
+  for (const x of bytes) s += A[x % 32];
+  return `KBSI-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
+};
+
 export function AdminPage() {
   const [pw, setPw] = useState(() => sessionStorage.getItem('pw') || '');
   const [showPw, setShowPw] = useState(false);
@@ -80,6 +88,9 @@ export function AdminPage() {
     try {
       const r = await callAdmin<{ key: string }>({ action: 'create', name: cn, contact: cc, days: cd, custom: cu });
       setCreateMsg({ text: `Key created: ${r.key}`, tone: 'ok' });
+      setCn('');
+      setCc('');
+      setCu('');
       await load();
     } catch (err) {
       setCreateMsg({ text: (err as Error).message, tone: 'bad' });
@@ -205,7 +216,20 @@ export function AdminPage() {
             </div>
 
             <div className="card">
-              <h2 className="m-0 mb-2.5 font-display text-[21px] font-bold">Users</h2>
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <h2 className="m-0 font-display text-[21px] font-bold">Users</h2>
+                <button
+                  id="addUserBtn"
+                  type="button"
+                  className="btn btn-go btn-sm"
+                  onClick={() => {
+                    document.getElementById('add-user')?.scrollIntoView({ behavior: 'smooth' });
+                    document.getElementById('cn')?.focus();
+                  }}
+                >
+                  + Add user
+                </button>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-[14.5px]">
                   <thead>
@@ -282,8 +306,8 @@ export function AdminPage() {
               <p id="um" className="mt-2 min-h-[20px] text-[14.5px] text-mut">{userMsg}</p>
             </div>
 
-            <div className="card">
-              <h2 className="m-0 mb-2.5 font-display text-[21px] font-bold">Create a key</h2>
+            <div className="card" id="add-user">
+              <h2 className="m-0 mb-2.5 font-display text-[21px] font-bold">Add user / Create a key</h2>
               <label className="lbl" htmlFor="cn">Name</label>
               <input id="cn" className="field" value={cn} onChange={e => setCn(e.target.value)} />
 
@@ -297,16 +321,26 @@ export function AdminPage() {
                 ))}
               </select>
 
-              <label className="lbl" htmlFor="cu">Custom key (optional, leave empty for random)</label>
-              <input
-                id="cu"
-                className="field"
-                placeholder="KBSI-AB12-CD34-EF56"
-                maxLength={19}
-                autoComplete="off"
-                value={cu}
-                onChange={e => setCu(e.target.value)}
-              />
+              <label className="lbl" htmlFor="cu">Access key (leave empty or click Generate for random)</label>
+              <div className="flex gap-2">
+                <input
+                  id="cu"
+                  className="field"
+                  placeholder="KBSI-AB12-CD34-EF56"
+                  maxLength={19}
+                  autoComplete="off"
+                  value={cu}
+                  onChange={e => setCu(e.target.value)}
+                />
+                <button
+                  id="genKey"
+                  type="button"
+                  className="btn shrink-0 bg-[#e3e8f0] text-ink"
+                  onClick={() => setCu(randomKey())}
+                >
+                  Generate random key
+                </button>
+              </div>
 
               <p
                 id="cm"
